@@ -205,12 +205,14 @@ def learn_word_embeddings(corpus_fpath, vectors_fpath, cbow, window, iter_num, s
     print("Training word vectors:", corpus_fpath)
     model = Word2Vec(sentences,
                      min_count=min_count,
-                     size=size,
+                     #size=size, # Gensim 3
+                     vector_size=size, # Gensim 4 support
                      window=window, 
                      max_vocab_size=None,
                      workers=threads,
                      sg=(1 if cbow == 0 else 0),
-                     iter=iter_num)
+                     #iter=iter_num) # Gensim 3
+                     epochs=iter_num) # Gensim 4 support
     model.wv.save_word2vec_format(vectors_fpath, binary=False)
     print("Vectors:", vectors_fpath)
     print("Time, sec.:", time()-tic) 
