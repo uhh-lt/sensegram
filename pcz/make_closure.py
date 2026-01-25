@@ -10,7 +10,8 @@ VERBOSE = False
 
 
 def read_ddt(ddt_fpath):
-    df = read_csv(ddt_fpath, "\t", encoding='utf8', error_bad_lines=False, doublequote=False, quotechar="\u0000")
+    #df = read_csv(ddt_fpath, "\t", encoding='utf8', error_bad_lines=False, doublequote=False, quotechar="\u0000")
+    df = read_csv(ddt_fpath, "\t", encoding='utf8', on_bad_lines='skip', doublequote=False, quotechar="\u0000")
     df.word.fillna("", inplace=True)
     df.cid.fillna(-1, inplace=True)
     df.cluster.fillna("", inplace=True)
