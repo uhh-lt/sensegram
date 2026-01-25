@@ -15,6 +15,12 @@ INVENTORY_EXT = ".inventory.csv"
 class SenseGram(word2vec.Word2Vec):
 
     def __init__(self, *args, **kwargs):
+        # Gensim 4.0 Compat: Ensure 'vector_size' is used if 'size' is passed
+        if 'size' in kwargs:
+            kwargs['vector_size'] = kwargs.pop('size')
+        if 'iter' in kwargs:
+            kwargs['epochs'] = kwargs.pop('iter')
+
         super(SenseGram, self).__init__(*args, **kwargs)
         self.inventory = defaultdict(lambda: defaultdict(float))
 
@@ -39,7 +45,8 @@ class SenseGram(word2vec.Word2Vec):
         """ Resets existing word vectors and creates new vectors.
          This is useful if you try to create a model from scratch. """
 
-        self.wv.syn0 = np.zeros((senses_num, vector_dim), dtype=np.float32)
+        #self.wv.syn0 = np.zeros((senses_num, vector_dim), dtype=np.float32)
+        self.wv.vectors = np.zeros((senses_num, vector_dim), dtype=np.float32)
 
     def get_senses(self, word, ignore_case=False):
         """ Returns a list of all available senses for a given word.
@@ -55,7 +62,9 @@ class SenseGram(word2vec.Word2Vec):
             if word not in self.inventory: continue
             for sense_id in self.inventory[word]:
                 sense = word + SEP_SENSE + str(sense_id)
-                if sense not in self.wv.vocab: continue
+                #if sense not in self.wv.vocab: continue
+                # FIX: vocab -> key_to_index
+                if sense not in self.wv.key_to_index: continue
                 senses.append((sense, self.inventory[word][sense_id]))
         return senses
  
@@ -85,10 +94,20 @@ class SenseGram(word2vec.Word2Vec):
 
         # Load word vectors
         wv_obj = gensim.models.KeyedVectors.load_word2vec_format(model_fpath, fvocab, binary, encoding, unicode_errors)
-        result = cls(size=wv_obj.syn0.shape[1])
-        result.wv.syn0 = wv_obj.syn0
-        result.wv.vocab = wv_obj.vocab
-        result.wv.index2word = wv_obj.index2word
+        #result = cls(size=wv_obj.syn0.shape[1])
+        result = cls(vector_size=wv_obj.vector_size)
+
+        # FIX: Manually copy data from KeyedVectors to the new Word2Vec model
+        # syn0 -> vectors
+        #result.wv.syn0 = wv_obj.syn0
+        result.wv.vectors = wv_obj.vectors
+        # vocab -> key_to_index
+        #result.wv.vocab = wv_obj.vocab
+        result.wv.key_to_index = wv_obj.key_to_index
+        # index2word -> index_to_key
+        #result.wv.index2word = wv_obj.index2word
+        result.wv.index_to_key = wv_obj.index_to_key
+
 
         # Load the inventory
         inventory_fpath = model_fpath + INVENTORY_EXT
@@ -106,16 +125,19 @@ class SenseGram(word2vec.Word2Vec):
                         print(("Bad line '%s'" % line))
                         print((format_exc()))
         else:
-            for sense in result.wv.index2word:
+            ## FIX: index2word -> index_to_key
+            #for sense in result.wv.index2word:
+            for sense in result.wv.index_to_key:
                 try:
                     word, sense_id = sense.split(SEP_SENSE)
                     result.inventory[word][sense_id] = 1.0
                 except:
                     print(format_exc())
-                    
+                    # Silently fail for words that don't match the format
+                    # pass
         return result
         
-    def add_sense(self, word, sense_id, vector, prob):
+    def add_sense_G3(self, word, sense_id, vector, prob):
         """ Add a new sense to the model, where sense is an
         identifier composed composed of a word and an integer sense id, e.g. 'python#2'.
         The vector is a regular word2vec vector in the form of ndarray.
@@ -137,3 +159,39 @@ class SenseGram(word2vec.Word2Vec):
         # Update the custom word sense inventory
         self.inventory[word][sense_id] = prob
 
+    def add_sense(self, word, sense_id, vector, prob):
+        """
+        Add a new sense to the model (Gensim 4.0+ Compatible).
+        """
+
+        # 1. Check for vectors (Replacing 'syn0')
+        if not hasattr(self.wv, 'vectors'):
+             raise RuntimeError("Error: you should initialize vectors matrix before adding words")
+ 
+        # 2. Get current index (Replacing 'vocab' length)
+        word_id = len(self.wv.key_to_index)
+
+        # 3. Construct sense string (Preserving your logic)
+        # We try to use the global SEP_SENSE, falling back to class default if missing
+        try:
+            sep = SEP_SENSE
+        except NameError:
+            sep = getattr(self, 'SEP_SENSE_POS', '#')
+
+        sense = word.replace(" ", "_") + sep + str(sense_id)
+
+        # 4. Update Gensim 4.0 Mappings (Replacing 'Vocab' object)
+        # 'vocab' dict is replaced by 'key_to_index'
+        self.wv.key_to_index[sense] = word_id
+
+        # 'index2word' list is replaced by 'index_to_key'
+        self.wv.index_to_key.append(sense)
+
+        # 5. Update Vector (Replacing 'syn0')
+        self.wv.vectors[word_id] = vector
+
+        # 6. Update Inventory (CRITICAL: Preserving original logic)
+        # Use setdefault to avoid KeyErrors if word is new
+        if word not in self.inventory:
+            self.inventory[word] = {}
+        self.inventory[word][sense_id] = prob
