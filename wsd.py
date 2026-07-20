@@ -126,8 +126,8 @@ class WSD(object):
         """ Disambiguates the sense of a word in given text
             text - a tokenized string ("Obviously , cats are funny .")
             target  - a target word (lemma) to be disambiguated ("cat")
-            target_start - start index of target word occurence in text (12)
-            target_end - end index of target word occurence in text, considering flexed forms (16) """
+            target_start - start index of target word occurrence in text (12)
+            target_end - end index of target word occurrence in text, considering flexed forms (16) """
 
         ctx = self.get_context(text, target_start, target_end)
         if self._verbose:
