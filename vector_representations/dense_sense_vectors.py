@@ -93,7 +93,8 @@ class DenseSenseVectors(SenseVectors):
                     sense_count += 1
                     if sense_count % 10000 == 0: print(sense_count, "senses processed")
 
-                    sense_vector = np.zeros(wv.vectors.syn0[0].shape, dtype=np.float32) # or the word vector?
+                    # sense_vector = np.zeros(wv.vectors.syn0[0].shape, dtype=np.float32) # or the word vector?
+                    sense_vector = np.zeros(vector_dim, dtype=np.float32) # or the word vector?
 
                     non_oov = 0
                     for i, cluster_word in enumerate(self.pcz.data[word][sense_id]["cluster"]):
