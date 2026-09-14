@@ -204,7 +204,8 @@ class SenseClusters(object):
         normword2word = defaultdict(set)
         if not exists(pcz_fpath): return senses, normword2word
 
-        df = read_csv(pcz_fpath, encoding='utf-8', delimiter=SEP, error_bad_lines=True, quotechar='\0')
+        #df = read_csv(pcz_fpath, encoding='utf-8', delimiter=SEP, error_bad_lines=True, quotechar='\0')
+        df = read_csv(pcz_fpath, encoding='utf-8', delimiter=SEP, on_bad_lines='error', quotechar='\0')
         df = df.fillna("")
         err_clusters = 0
         num_senses = 0

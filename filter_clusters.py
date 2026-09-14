@@ -11,8 +11,10 @@ CHUNK_LINES = 500000
 
 def run(ddt_fpath, output_fpath, min_size=5):
     with codecs.open(output_fpath, "w", encoding="utf-8") as output:
-        reader = read_csv(ddt_fpath, encoding="utf-8", delimiter="\t", error_bad_lines=False,
-            iterator=True, chunksize=CHUNK_LINES, doublequote=False, quotechar="\u0000")
+        #reader = read_csv(ddt_fpath, encoding="utf-8", delimiter="\t", error_bad_lines=False,
+        #    iterator=True, chunksize=CHUNK_LINES, doublequote=False, quotechar="\u0000")
+        reader = read_csv(ddt_fpath, encoding="utf-8", delimiter="\t", on_bad_lines='skip',
+             iterator=True, chunksize=CHUNK_LINES, doublequote=False, quotechar="\u0000")
         num = 0
         selected_num = 0
         senses_num = defaultdict(int)

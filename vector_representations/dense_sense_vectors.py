@@ -74,9 +74,14 @@ class DenseSenseVectors(SenseVectors):
         """
 
         # initialize the sense vectors model
-        vector_dim = wv.vectors.syn0.shape[1]
+        #vector_dim = wv.vectors.syn0.shape[1]
+        ####vector_dim = wv.vectors.shape[1]
+        vector_dim = wv.vectors.vector_size
         senses_num = self.pcz.get_num_senses()
-        sv = SenseGram(size=vector_dim, sorted_vocab=0)
+        #sv = SenseGram(size=vector_dim, sorted_vocab=0)
+        # REMOVED sorted_vocab (deprecated) and CHANGED size -> vector_size
+        sv = SenseGram(vector_size=vector_dim)
+
         sv.create_zero_vectors(senses_num, vector_dim)
         sense_count = 0
 
@@ -88,7 +93,8 @@ class DenseSenseVectors(SenseVectors):
                     sense_count += 1
                     if sense_count % 10000 == 0: print(sense_count, "senses processed")
 
-                    sense_vector = np.zeros(wv.vectors.syn0[0].shape, dtype=np.float32) # or the word vector?
+                    # sense_vector = np.zeros(wv.vectors.syn0[0].shape, dtype=np.float32) # or the word vector?
+                    sense_vector = np.zeros(vector_dim, dtype=np.float32) # or the word vector?
 
                     non_oov = 0
                     for i, cluster_word in enumerate(self.pcz.data[word][sense_id]["cluster"]):
@@ -104,9 +110,11 @@ class DenseSenseVectors(SenseVectors):
                             print("Warning: zero weight:", cluster_word, end=' ') 
                         
                         # define the word
-                        if cluster_word in wv.vectors.vocab:
+                        #if cluster_word in wv.vectors.vocab:
+                        if cluster_word in wv.vectors.key_to_index:
                             cw = cluster_word
-                        elif cluster_word.split("#")[0] in wv.vectors.vocab:
+                        #elif cluster_word.split("#")[0] in wv.vectors.vocab:
+                        elif cluster_word.split("#")[0] in wv.vectors.key_to_index:
                             cw = cluster_word.split("#")[0]
                         else:
                             if self.VERBOSE:
@@ -114,7 +122,8 @@ class DenseSenseVectors(SenseVectors):
                             
                             compounds = cluster_word.split("#")[0].split("_")
                             for cw in compounds:
-                                if cw in wv.vectors.vocab and len(cw) > 3:
+                                #if cw in wv.vectors.vocab and len(cw) > 3:
+                                if cw in wv.vectors.key_to_index and len(cw) > 3:
                                     if self.VERBOSE: print("Warning: adding a compound '{}' of '{}'".format(cw, cluster_word))
                                     sense_vector += (weight/len(compounds)) * wv.vectors[cw]  
                                     non_oov += 1

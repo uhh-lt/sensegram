@@ -37,7 +37,8 @@ def get_data_dir():
 def dt_scientific2fixed(dt_fpath, output_fpath):
     """ Convert similarity from scientific to normal format. """
 
-    dt = read_csv(dt_fpath, "\t", encoding='utf8', error_bad_lines=False)
+    #dt = read_csv(dt_fpath, "\t", encoding='utf8', error_bad_lines=False)
+    dt = read_csv(dt_fpath, "\t", encoding='utf8', on_bad_lines='skip')
     dt = dt.sort(["sim"], ascending=[0])
     dt.to_csv(output_fpath, sep="\t", encoding="utf-8", float_format='%.12f', index=False)
 
@@ -255,7 +256,8 @@ def load_voc(voc_fpath, preprocess=True, sep='\t', use_pickle=True, silent=False
         else:
             freq_cln_fpath = voc_fpath
 
-        word_df = read_csv(freq_cln_fpath, sep, encoding='utf8', error_bad_lines=False)
+        #word_df = read_csv(freq_cln_fpath, sep, encoding='utf8', error_bad_lines=False)
+        word_df = read_csv(freq_cln_fpath, sep, encoding='utf8', on_bad_lines='skip')
         voc = set(row["word"] for i, row in word_df.iterrows())
         print("vocabulary is loaded:", len(voc))
 
