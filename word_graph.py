@@ -35,7 +35,7 @@ def compute_neighbours(index, w2v, nns_fpath, neighbors=200):
                 if n > 0:
                     # output.write("{}\t{}\t{:f}\n".format(w2v.index2word[j], w2v.index2word[i], d)) # Gensim 3.* 
                     output.write("{}\t{}\t{:f}\n".format(w2v.index_to_key[j], w2v.index_to_key[i], d)) # Gensim 4 support                   
-                    get_normed_vectors()
+                    # get_normed_vectors()
             j += 1
 
         print("Word graph:", nns_fpath)
